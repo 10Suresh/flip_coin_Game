@@ -1,0 +1,1562 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Black/White Rounds - Mobile (Sidebar + Auth + Withdraw + Safety)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#111a2e; --soft:#0f1933;
+      --line:rgba(255,255,255,.10); --muted:rgba(255,255,255,.72);
+      --good:#4ade80; --bad:#fb7185; --warn:#fbbf24; --brand:#3b82f6;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,Segoe UI,Arial;background:var(--bg);color:#fff}
+    .app{min-height:100vh;display:flex;flex-direction:column}
+
+    /* icons */
+    .ico{width:18px;height:18px;display:inline-block;vertical-align:-3px}
+    .ico path,.ico circle,.ico line,.ico polyline,.ico rect{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+    .topbar{
+      position:sticky;top:0;z-index:20;
+      padding:12px 14px;background:rgba(11,18,32,.86);backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:10px
+    }
+    .title{font-weight:900}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:12px}
+
+    .wrap{max-width:980px;width:100%;margin:0 auto;padding:12px 12px 92px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:520px){.two{grid-template-columns:1fr}}
+    h2{margin:0 0 10px;font-size:16px}
+
+    input,select,textarea{
+      width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+      background:var(--soft);color:#fff;outline:none
+    }
+    textarea{min-height:78px;resize:vertical}
+
+    .btn{
+      cursor:pointer;border:1px solid var(--line);background:var(--soft);color:#fff;
+      padding:10px 12px;border-radius:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px
+    }
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn.primary{background:rgba(59,130,246,.18);border-color:rgba(59,130,246,.55)}
+    .btn.good{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.35)}
+    .btn.bad{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.35)}
+    .btn.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.35)}
+
+    .iconBtn{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.06);
+      color:#fff;
+      border-radius:12px;
+      padding:8px 10px;
+      font-weight:900;
+      cursor:pointer;
+      display:inline-flex;align-items:center;justify-content:center;gap:8px
+    }
+
+    .msg{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);min-height:44px}
+    .goodText{color:var(--good)} .badText{color:var(--bad)} .warnText{color:var(--warn)}
+    .hr{height:1px;background:var(--line);margin:12px 0}
+
+    .banner{
+      padding:10px 12px;border-radius:14px;border:1px solid var(--line);
+      background:rgba(255,255,255,.04);
+      display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;
+    }
+
+    /* center disk */
+    .coin{
+      margin:14px auto;
+      width:130px;height:130px;border-radius:50%;
+      display:grid;place-items:center;
+      background:radial-gradient(circle at 30% 30%, #ffd54a, #b88700);
+      color:#1a1200;font-weight:900;font-size:16px;
+      border:6px solid rgba(255,255,255,.2);
+      transform:rotateY(0deg);
+      transition:transform .6s ease;
+      user-select:none;
+      text-align:center;
+      padding:10px;
+      line-height:1.2;
+    }
+    .coin.flipping{transform:rotateY(1080deg)}
+
+    /* pools */
+    .poolCard{
+      border:1px solid var(--line);
+      border-radius:14px;padding:12px;background:rgba(255,255,255,.04)
+    }
+    .bar{
+      height:10px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden
+    }
+    .bar > div{height:100%}
+    .barBlack{background:rgba(251,113,133,.65)}
+    .barWhite{background:rgba(74,222,128,.65)}
+    .kpi{font-weight:900;font-size:18px}
+
+    /* history */
+    .tableWrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:460px}
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;font-size:13px;vertical-align:top}
+    th{color:rgba(255,255,255,.85);font-weight:900}
+    .tag{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--line);display:inline-block;white-space:nowrap}
+    .tag.win{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.10)}
+    .tag.loss{border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.10)}
+    .tag.wallet{border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.10)}
+    .tag.withdraw{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.10)}
+    .tag.pending{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.12)}
+    .tag.success{border-color:rgba(74,222,128,.55);background:rgba(74,222,128,.12)}
+    .tag.failed{border-color:rgba(251,113,133,.55);background:rgba(251,113,133,.12)}
+    .tag.round{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06)}
+
+    /* bottom nav */
+    .bottomNav{
+      position:fixed;left:0;right:0;bottom:0;z-index:10;
+      background:rgba(17,26,46,.92);backdrop-filter: blur(10px);
+      border-top:1px solid var(--line);
+      padding:8px 10px;
+    }
+    .tabs{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .tab{
+      border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;
+      border-radius:14px;padding:10px 10px;text-align:center;font-weight:900;font-size:13px;
+      cursor:pointer;
+      display:flex;flex-direction:column;align-items:center;gap:4px
+    }
+    .tab span{display:block;font-size:11px;color:var(--muted);font-weight:800}
+    .tab.active{border-color:rgba(59,130,246,.6);background:rgba(59,130,246,.14)}
+
+    /* sidebar */
+    .sbBack{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      z-index:40;
+    }
+    .sbBack.show{ display:block; }
+    .sb{
+      position:absolute; left:0; top:0; bottom:0;
+      width:min(320px,86vw);
+      background:var(--card);
+      border-right:1px solid var(--line);
+      padding:14px;
+      transform:translateX(-100%);
+      transition:transform .25s ease;
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .sbBack.show .sb{ transform:translateX(0); }
+    .sbHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .sbUser{display:flex;gap:8px;flex-wrap:wrap}
+    .sbLinks{display:flex;flex-direction:column;gap:10px}
+    .sbLink{
+      text-align:left;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.04);
+      color:#fff;
+      font-weight:900;
+      cursor:pointer;
+      display:flex;align-items:center;gap:10px
+    }
+    .sbLink:hover{ background:rgba(59,130,246,.12); border-color:rgba(59,130,246,.5); }
+    .sbFoot{ margin-top:auto; }
+
+    /* modal */
+    .modalBack{
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:none; align-items:center; justify-content:center; padding:16px; z-index:30;
+    }
+    .modal{width:min(560px,96vw); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px;}
+    .modalHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+    /* auth overlay */
+    .authBack{
+      position:fixed; inset:0; z-index:50;
+      background:linear-gradient(180deg, rgba(11,18,32,.96), rgba(11,18,32,.98));
+      display:none; padding:18px;
+    }
+    .authBox{
+      max-width:520px;margin:0 auto; border:1px solid var(--line);
+      background:rgba(17,26,46,.92);border-radius:18px;padding:16px;
+    }
+
+    .section{display:none}
+    .section.active{display:block}
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SVG ICONS -->
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <line x1="4" y1="6" x2="20" y2="6"></line>
+      <line x1="4" y1="12" x2="20" y2="12"></line>
+      <line x1="4" y1="18" x2="20" y2="18"></line>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <line x1="6" y1="6" x2="18" y2="18"></line>
+      <line x1="18" y1="6" x2="6" y2="18"></line>
+    </symbol>
+    <symbol id="i-game" viewBox="0 0 24 24">
+      <rect x="4" y="8" width="16" height="10" rx="2"></rect>
+      <line x1="9" y1="13" x2="11" y2="13"></line>
+      <line x1="10" y1="12" x2="10" y2="14"></line>
+      <circle cx="16" cy="12.5" r="0.9"></circle>
+      <circle cx="18" cy="13.5" r="0.9"></circle>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+      <polyline points="3 4 3 10 9 10"></polyline>
+      <line x1="12" y1="7" x2="12" y2="12"></line>
+      <line x1="12" y1="12" x2="16" y2="14"></line>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3"></circle>
+      <path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path>
+    </symbol>
+    <symbol id="i-rules" viewBox="0 0 24 24">
+      <rect x="6" y="3" width="12" height="18" rx="2"></rect>
+      <line x1="9" y1="8" x2="15" y2="8"></line>
+      <line x1="9" y1="12" x2="15" y2="12"></line>
+      <line x1="9" y1="16" x2="13" y2="16"></line>
+    </symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24">
+      <rect x="3" y="7" width="18" height="12" rx="2"></rect>
+      <path d="M17 7V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v1"></path>
+      <circle cx="17" cy="13" r="1"></circle>
+    </symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24">
+      <polyline points="4 10 12 4 20 10"></polyline>
+      <rect x="6" y="10" width="12" height="10" rx="1"></rect>
+      <line x1="9" y1="12" x2="9" y2="18"></line>
+      <line x1="12" y1="12" x2="12" y2="18"></line>
+      <line x1="15" y1="12" x2="15" y2="18"></line>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <path d="M10 17l-1 0a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"></path>
+      <path d="M15 12H8"></path>
+      <polyline points="12 9 15 12 12 15"></polyline>
+      <path d="M16 7h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 9v4"></path>
+      <path d="M12 17h.01"></path>
+      <path d="M10.3 3.4h3.4l8.3 14.4a2 2 0 0 1-1.7 3H3.7a2 2 0 0 1-1.7-3l8.3-14.4z"></path>
+    </symbol>
+  </svg>
+
+  <!-- SIDEBAR -->
+  <div class="sbBack" id="sbBack">
+    <aside class="sb" role="dialog" aria-modal="true">
+      <div class="sbHead">
+        <div>
+          <div style="font-weight:900">Menu</div>
+          <div class="muted small">Navigate</div>
+        </div>
+        <button class="iconBtn" id="closeSidebarBtn" aria-label="Close menu">
+          <svg class="ico"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="sbUser">
+        <div class="pill">ID: <b id="sbUserId">-</b></div>
+        <div class="pill"><svg class="ico"><use href="#i-wallet"></use></svg> <b id="sbWallet">0</b></div>
+      </div>
+
+      <div class="sbLinks">
+        <button class="sbLink" data-go="game"><svg class="ico"><use href="#i-game"></use></svg> Game</button>
+        <button class="sbLink" data-go="history"><svg class="ico"><use href="#i-history"></use></svg> History</button>
+        <button class="sbLink" data-go="profile"><svg class="ico"><use href="#i-user"></use></svg> Profile</button>
+        <button class="sbLink" data-go="rules"><svg class="ico"><use href="#i-rules"></use></svg> Rules</button>
+      </div>
+
+      <div class="sbFoot">
+        <button class="btn" id="sbLogoutBtn" style="width:100%">
+          <svg class="ico"><use href="#i-logout"></use></svg>
+          Logout
+        </button>
+        <div class="muted small" style="margin-top:8px">Click outside to close.</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="topbar">
+    <div class="row" style="align-items:center;gap:10px">
+      <button class="iconBtn" id="openSidebarBtn" aria-label="Open menu">
+        <svg class="ico"><use href="#i-menu"></use></svg>
+      </button>
+      <div class="title">Black / White</div>
+    </div>
+
+    <div class="row" style="gap:8px">
+      <div class="pill"><svg class="ico"><use href="#i-wallet"></use></svg> <b id="walletTop">0</b></div>
+      <div class="pill">ID: <b id="userTop">-</b></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- GAME -->
+    <section class="section active" id="secGame">
+      <div class="card">
+        <div class="banner">
+          <div>
+            <div style="font-weight:900" id="openStatusText">Checking…</div>
+            <div class="muted small" id="openStatusHint">Game window: 6:00 PM → 8:00 AM</div>
+          </div>
+          <div class="row" style="gap:8px;align-items:center">
+            <div class="pill">Round: <b id="roundIdText">#-</b></div>
+            <div class="pill">Ends: <b id="roundCountdown">00:30</b></div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">30s Round Game</h2>
+            <div class="muted small">Winner = side with less total money</div>
+          </div>
+          <div class="pill">Safety: <b id="safetyLabel">ON</b></div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="blackBtn" style="flex:1">Black</button>
+          <button class="btn" id="whiteBtn" style="flex:1">White</button>
+        </div>
+
+        <div class="two" style="margin-top:12px">
+          <div>
+            <div class="muted">Bet Amount</div>
+            <input id="betAmount" type="number" min="1" value="10" />
+            <div class="muted small" id="betLimitHint" style="margin-top:6px"></div>
+          </div>
+          <div>
+            <div class="muted">Safety Mode</div>
+            <select id="safetyMode">
+              <option value="on" selected>ON (recommended)</option>
+              <option value="off">OFF</option>
+            </select>
+            <div class="muted small" style="margin-top:6px">ON: wallet &gt; 1000 → max 50% bet</div>
+          </div>
+        </div>
+
+        <div class="coin" id="coin">ROUND<br/>LIVE</div>
+
+        <div class="two" style="margin-top:10px">
+          <div class="poolCard">
+            <div class="muted small">Black Pool</div>
+            <div class="kpi">₹<span id="blackPool">0</span></div>
+            <div class="bar"><div id="blackBar" class="barBlack" style="width:0%"></div></div>
+          </div>
+          <div class="poolCard">
+            <div class="muted small">White Pool</div>
+            <div class="kpi">₹<span id="whitePool">0</span></div>
+            <div class="bar"><div id="whiteBar" class="barWhite" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <button class="btn primary" id="placeBetBtn" style="width:100%;margin-top:12px">
+          <svg class="ico"><use href="#i-check"></use></svg>
+          Place Bet (this round)
+        </button>
+        <div class="msg" id="msg">Choose side, enter bet, then place bet.</div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h2>Wallet</h2>
+        <div class="two">
+          <div>
+            <div class="muted">Deposit</div>
+            <input id="depositAmt" type="number" min="1" value="100" />
+            <button class="btn good" id="depositBtn" style="width:100%;margin-top:8px">
+              <svg class="ico"><use href="#i-wallet"></use></svg>
+              Deposit
+            </button>
+          </div>
+          <div>
+            <div class="muted">Withdraw</div>
+            <input id="withdrawAmt" type="number" min="1" value="100" />
+            <div class="row" style="margin-top:8px">
+              <button class="btn" id="withdrawBtn" style="flex:1">
+                <svg class="ico"><use href="#i-bank"></use></svg>
+                Withdraw
+              </button>
+              <button class="btn" id="paymentDetailsBtn" style="flex:1">
+                <svg class="ico"><use href="#i-bank"></use></svg>
+                UPI/Bank
+              </button>
+            </div>
+            <div class="muted small">Min 100, Max 10000</div>
+            <div class="muted small" id="paymentHint"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="section" id="secHistory">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">History</h2>
+            <div class="muted small">Round + pools snapshot included</div>
+          </div>
+          <button class="btn bad" id="clearHistoryBtn">
+            <svg class="ico"><use href="#i-x"></use></svg>
+            Clear
+          </button>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <select id="filter" style="flex:1">
+            <option value="all">All</option>
+            <option value="game">Game</option>
+            <option value="deposit">Deposit</option>
+            <option value="withdraw">Withdraw</option>
+          </select>
+          <button class="btn" id="exportCSVBtn">CSV</button>
+          <button class="btn" id="exportPDFBtn">PDF</button>
+        </div>
+
+        <div class="tableWrap" style="margin-top:10px">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="section" id="secProfile">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">Profile</h2>
+            <div class="muted small">Per-user demo data</div>
+          </div>
+          <button class="btn" id="logoutBtn">
+            <svg class="ico"><use href="#i-logout"></use></svg>
+            Logout
+          </button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="two">
+          <div>
+            <div class="muted">Name</div>
+            <input id="name" placeholder="Your name" />
+          </div>
+          <div>
+            <div class="muted">Phone</div>
+            <input id="phone" placeholder="e.g. 6265987559" />
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <div class="muted">User ID</div>
+            <input id="userId" placeholder="e.g. u1" disabled />
+            <div class="muted small">User ID change disabled in demo</div>
+          </div>
+          <div>
+            <div class="muted">City</div>
+            <input id="city" placeholder="e.g. Indore" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="saveProfileBtn">
+            <svg class="ico"><use href="#i-check"></use></svg>
+            Save Profile
+          </button>
+          <button class="btn" id="openPaymentFromProfile">
+            <svg class="ico"><use href="#i-bank"></use></svg>
+            UPI/Bank
+          </button>
+          <button class="btn bad" id="resetUserBtn">
+            <svg class="ico"><use href="#i-alert"></use></svg>
+            Reset User
+          </button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2 style="margin-bottom:6px">Admin Simulation</h2>
+        <div class="muted small">Approve/Reject pending withdraw requests.</div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="refreshAdminBtn">
+            <svg class="ico"><use href="#i-history"></use></svg>
+            Refresh Pending
+          </button>
+        </div>
+
+        <div class="tableWrap" style="margin-top:10px;max-height:320px">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Req</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section class="section" id="secRules">
+      <div class="card">
+        <h2>Rules & Regulations</h2>
+        <ol>
+          <li><b>Game Window:</b> Open daily <b>6:00 PM</b> → <b>8:00 AM</b>.</li>
+          <li><b>Round:</b> 1 round = <b>30 seconds</b>, each round pools reset.</li>
+          <li><b>Win Rule:</b> Side with <b>less</b> total money wins.</li>
+          <li><b>Bet Limits:</b> Min 1, Max 10000 per round.</li>
+          <li><b>Safety Mode:</b> ON by default. Wallet &gt; 1000 → max bet 50% wallet.</li>
+          <li><b>Withdraw:</b> PENDING → SUCCESS/FAILED (demo admin approves).</li>
+          <li><b>Storage:</b> Demo stores data in browser (localStorage).</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Tabs -->
+  <div class="bottomNav">
+    <div class="tabs">
+      <button class="tab active" data-tab="game">
+        <svg class="ico"><use href="#i-game"></use></svg>
+        <span>Game</span>
+      </button>
+      <button class="tab" data-tab="history">
+        <svg class="ico"><use href="#i-history"></use></svg>
+        <span>History</span>
+      </button>
+      <button class="tab" data-tab="profile">
+        <svg class="ico"><use href="#i-user"></use></svg>
+        <span>Profile</span>
+      </button>
+      <button class="tab" data-tab="rules">
+        <svg class="ico"><use href="#i-rules"></use></svg>
+        <span>Rules</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Payment Details -->
+  <div class="modalBack" id="paymentModalBack">
+    <div class="modal">
+      <div class="modalHead">
+        <h2 style="margin:0">UPI / Bank Details</h2>
+        <button class="iconBtn" id="closePaymentModal" aria-label="Close">
+          <svg class="ico"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="muted small" style="margin-top:6px">Save payout method for withdraw.</div>
+
+      <div class="hr"></div>
+
+      <div class="two">
+        <div>
+          <div class="muted">Method</div>
+          <select id="payoutMethod">
+            <option value="upi">UPI</option>
+            <option value="bank">Bank</option>
+          </select>
+        </div>
+        <div>
+          <div class="muted">Holder Name</div>
+          <input id="holderName" placeholder="Account holder name" />
+        </div>
+      </div>
+
+      <div id="upiFields" style="margin-top:10px">
+        <div class="muted">UPI ID</div>
+        <input id="upiId" placeholder="name@bank" />
+      </div>
+
+      <div id="bankFields" style="margin-top:10px;display:none">
+        <div class="two">
+          <div>
+            <div class="muted">Bank Name</div>
+            <input id="bankName" placeholder="e.g. SBI" />
+          </div>
+          <div>
+            <div class="muted">Account Number</div>
+            <input id="accountNumber" placeholder="e.g. 1234567890" />
+          </div>
+        </div>
+        <div class="two" style="margin-top:10px">
+          <div>
+            <div class="muted">IFSC</div>
+            <input id="ifsc" placeholder="e.g. SBIN0XXXXXXX" />
+          </div>
+          <div>
+            <div class="muted">Branch (optional)</div>
+            <input id="branch" placeholder="e.g. Indore" />
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="muted">Notes (optional)</div>
+        <textarea id="payoutNotes" placeholder="Optional note..."></textarea>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="savePaymentBtn" style="flex:1">
+          <svg class="ico"><use href="#i-check"></use></svg>
+          Save
+        </button>
+        <button class="btn bad" id="clearPaymentBtn" style="flex:1">
+          <svg class="ico"><use href="#i-x"></use></svg>
+          Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH OVERLAY -->
+  <div class="authBack" id="authBack">
+    <div class="authBox">
+      <div style="font-weight:900;font-size:18px">Login / Register</div>
+      <div class="muted small">Demo auth (localStorage)</div>
+
+      <div class="hr"></div>
+
+      <div class="row">
+        <button class="btn primary" id="authTabLogin" style="flex:1">Login</button>
+        <button class="btn" id="authTabRegister" style="flex:1">Register</button>
+      </div>
+
+      <div id="loginBox" style="margin-top:12px">
+        <div class="muted">User ID</div>
+        <input id="loginUserId" placeholder="e.g. u1" />
+        <div class="muted" style="margin-top:10px">Password</div>
+        <input id="loginPass" type="password" placeholder="••••••" />
+        <button class="btn primary" id="loginBtn" style="width:100%;margin-top:12px">Login</button>
+      </div>
+
+      <div id="registerBox" style="margin-top:12px;display:none">
+        <div class="two">
+          <div>
+            <div class="muted">User ID</div>
+            <input id="regUserId" placeholder="unique id e.g. suresh01" />
+          </div>
+          <div>
+            <div class="muted">Name</div>
+            <input id="regName" placeholder="Your name" />
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <div class="muted">Phone</div>
+            <input id="regPhone" placeholder="6265987559" />
+          </div>
+          <div>
+            <div class="muted">Password</div>
+            <input id="regPass" type="password" placeholder="set password" />
+          </div>
+        </div>
+
+        <button class="btn primary" id="registerBtn" style="width:100%;margin-top:12px">Create Account</button>
+        <div class="muted small" style="margin-top:8px">Wallet default 1000.</div>
+      </div>
+
+      <div class="msg" id="authMsg" style="margin-top:12px">Login to continue.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // =========================================================
+  // Storage
+  // =========================================================
+  const LS_APP = "bw_rounds_mobile_sidebar_v1";
+  const nowISO = () => new Date().toISOString();
+  const formatTime = (iso) => new Date(iso).toLocaleString();
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  function loadApp(){
+    try{ const raw = localStorage.getItem(LS_APP); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function saveApp(){ localStorage.setItem(LS_APP, JSON.stringify(app)); }
+
+  // =========================================================
+  // Model
+  // =========================================================
+  const ROUND_MS = 30000;
+  const GAME_MIN = 1, GAME_MAX = 10000;
+  const WITHDRAW_MIN = 100, WITHDRAW_MAX = 10000;
+
+  const defaultUserState = (userId, name="", phone="") => ({
+    profile: { name: name || "User", phone: phone || "", userId, city: "" },
+    payment: { method:"upi", holderName:"", upiId:"", bankName:"", accountNumber:"", ifsc:"", branch:"", notes:"" },
+    wallet: 1000,
+    safetyMode: "on",
+    choice: "black",
+    history: [],
+    round: { id: 1, endsAt: Date.now() + ROUND_MS, pools: { black: 0, white: 0 }, myBets: [] }
+  });
+
+  let app = loadApp() || { auth:{ currentUserId:null }, users:{}, creds:{} };
+  app.auth ||= { currentUserId:null };
+  app.users ||= {};
+  app.creds ||= {};
+  let state = null;
+
+  // =========================================================
+  // Elements
+  // =========================================================
+  const walletTop = document.getElementById("walletTop");
+  const userTop = document.getElementById("userTop");
+
+  const openStatusText = document.getElementById("openStatusText");
+  const openStatusHint = document.getElementById("openStatusHint");
+
+  const roundIdText = document.getElementById("roundIdText");
+  const roundCountdown = document.getElementById("roundCountdown");
+
+  const blackBtn = document.getElementById("blackBtn");
+  const whiteBtn = document.getElementById("whiteBtn");
+  const betAmountEl = document.getElementById("betAmount");
+  const betLimitHint = document.getElementById("betLimitHint");
+  const safetyModeEl = document.getElementById("safetyMode");
+  const safetyLabel = document.getElementById("safetyLabel");
+
+  const blackPoolEl = document.getElementById("blackPool");
+  const whitePoolEl = document.getElementById("whitePool");
+  const blackBar = document.getElementById("blackBar");
+  const whiteBar = document.getElementById("whiteBar");
+
+  const coinEl = document.getElementById("coin");
+  const placeBetBtn = document.getElementById("placeBetBtn");
+  const msgEl = document.getElementById("msg");
+
+  const depositAmtEl = document.getElementById("depositAmt");
+  const depositBtn = document.getElementById("depositBtn");
+
+  const withdrawAmtEl = document.getElementById("withdrawAmt");
+  const withdrawBtn = document.getElementById("withdrawBtn");
+  const paymentDetailsBtn = document.getElementById("paymentDetailsBtn");
+  const paymentHint = document.getElementById("paymentHint");
+
+  const historyBody = document.getElementById("historyBody");
+  const filterEl = document.getElementById("filter");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+  const exportCSVBtn = document.getElementById("exportCSVBtn");
+  const exportPDFBtn = document.getElementById("exportPDFBtn");
+
+  const nameEl = document.getElementById("name");
+  const phoneEl = document.getElementById("phone");
+  const userIdEl = document.getElementById("userId");
+  const cityEl = document.getElementById("city");
+  const saveProfileBtn = document.getElementById("saveProfileBtn");
+  const resetUserBtn = document.getElementById("resetUserBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const openPaymentFromProfile = document.getElementById("openPaymentFromProfile");
+
+  const adminBody = document.getElementById("adminBody");
+  const refreshAdminBtn = document.getElementById("refreshAdminBtn");
+
+  const secGame = document.getElementById("secGame");
+  const secHistory = document.getElementById("secHistory");
+  const secProfile = document.getElementById("secProfile");
+  const secRules = document.getElementById("secRules");
+  const tabs = document.querySelectorAll(".tab");
+
+  // sidebar
+  const openSidebarBtn = document.getElementById("openSidebarBtn");
+  const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+  const sbBack = document.getElementById("sbBack");
+  const sbUserId = document.getElementById("sbUserId");
+  const sbWallet = document.getElementById("sbWallet");
+  const sbLogoutBtn = document.getElementById("sbLogoutBtn");
+
+  // payment modal
+  const paymentModalBack = document.getElementById("paymentModalBack");
+  const closePaymentModal = document.getElementById("closePaymentModal");
+  const payoutMethodEl = document.getElementById("payoutMethod");
+  const holderNameEl = document.getElementById("holderName");
+  const upiFields = document.getElementById("upiFields");
+  const bankFields = document.getElementById("bankFields");
+  const upiIdEl = document.getElementById("upiId");
+  const bankNameEl = document.getElementById("bankName");
+  const accountNumberEl = document.getElementById("accountNumber");
+  const ifscEl = document.getElementById("ifsc");
+  const branchEl = document.getElementById("branch");
+  const payoutNotesEl = document.getElementById("payoutNotes");
+  const savePaymentBtn = document.getElementById("savePaymentBtn");
+  const clearPaymentBtn = document.getElementById("clearPaymentBtn");
+
+  // auth
+  const authBack = document.getElementById("authBack");
+  const authTabLogin = document.getElementById("authTabLogin");
+  const authTabRegister = document.getElementById("authTabRegister");
+  const loginBox = document.getElementById("loginBox");
+  const registerBox = document.getElementById("registerBox");
+  const loginUserId = document.getElementById("loginUserId");
+  const loginPass = document.getElementById("loginPass");
+  const loginBtn = document.getElementById("loginBtn");
+  const regUserId = document.getElementById("regUserId");
+  const regName = document.getElementById("regName");
+  const regPhone = document.getElementById("regPhone");
+  const regPass = document.getElementById("regPass");
+  const registerBtn = document.getElementById("registerBtn");
+  const authMsg = document.getElementById("authMsg");
+
+  // =========================================================
+  // Helpers
+  // =========================================================
+  function setMessage(text, cls){
+    msgEl.className = "msg";
+    if(cls) msgEl.classList.add(cls);
+    msgEl.textContent = text;
+  }
+  function setAuthMsg(text, cls){
+    authMsg.className = "msg";
+    if(cls) authMsg.classList.add(cls);
+    authMsg.textContent = text;
+  }
+  function getInt(el){
+    const n = Number(el.value);
+    if(!Number.isFinite(n)) return null;
+    return Math.floor(n);
+  }
+
+  // =========================================================
+  // Time window (6 PM -> 8 AM)
+  // =========================================================
+  function isGameOpen(date = new Date()){
+    const h = date.getHours();
+    return (h >= 18 || h < 8);
+  }
+  function updateOpenUI(){
+    const open = isGameOpen();
+    if(open){
+      openStatusText.innerHTML = `Game is <span class="goodText">OPEN</span>`;
+      openStatusHint.textContent = `Rounds running (30s).`;
+    } else {
+      openStatusText.innerHTML = `Game is <span class="warnText">CLOSED</span>`;
+      openStatusHint.textContent = `Opens at 6:00 PM`;
+    }
+    placeBetBtn.disabled = !open;
+    blackBtn.disabled = !open;
+    whiteBtn.disabled = !open;
+  }
+
+  // =========================================================
+  // Safety Mode
+  // =========================================================
+  function maxBetAllowed(){
+    const w = state.wallet;
+    const mode = state.safetyMode || "on";
+    if(mode === "off") return Math.min(GAME_MAX, w);
+    if(w <= 1000) return Math.min(GAME_MAX, w);
+    return Math.min(GAME_MAX, Math.floor(w * 0.5));
+  }
+  function renderSafety(){
+    const mode = state.safetyMode || "on";
+    safetyModeEl.value = mode;
+    safetyLabel.textContent = mode.toUpperCase();
+    const maxBet = maxBetAllowed();
+    if(mode === "on" && state.wallet > 1000){
+      betLimitHint.innerHTML = `Max bet: <b>${maxBet}</b> (wallet &gt; 1000 → 50% rule).`;
+    } else {
+      betLimitHint.innerHTML = `Max bet: <b>${maxBet}</b>.`;
+    }
+  }
+
+  // =========================================================
+  // Round logic
+  // =========================================================
+  function ensureRoundValid(){
+    if(!state.round){
+      state.round = { id:1, endsAt: Date.now()+ROUND_MS, pools:{black:0,white:0}, myBets:[] };
+    }
+    if(Date.now() >= state.round.endsAt){
+      settleRoundAndNew();
+    }
+  }
+
+  function settleRoundAndNew(){
+    const r = state.round;
+    const b = r.pools.black;
+    const w = r.pools.white;
+
+    // winner = lower pool
+    let winSide = null;
+    if(b === w) winSide = "tie";
+    else winSide = (b < w) ? "black" : "white";
+
+    const bets = r.myBets.filter(x => x.roundId === r.id);
+
+    if(bets.length > 0){
+      if(winSide === "tie"){
+        const refund = bets.reduce((sum,x)=>sum+x.amount,0);
+        state.wallet += refund;
+        addHistory({
+          type:"GAME",
+          amount: refund,
+          details:`ROUND #${r.id} TIE → Refund ${refund} | Pools B:${b} W:${w}`,
+          tag:"win"
+        });
+      } else {
+        let net = 0;
+        let winAmt = 0;
+        let lossAmt = 0;
+
+        bets.forEach(bt=>{
+          if(bt.side === winSide){
+            // payout 2x (stake back + profit equal stake)
+            state.wallet += bt.amount * 2;
+            net += bt.amount; // profit
+            winAmt += bt.amount;
+          } else {
+            net -= bt.amount;
+            lossAmt += bt.amount;
+          }
+        });
+
+        addHistory({
+          type:"GAME",
+          amount: net,
+          details:`ROUND #${r.id} WINNER: ${winSide.toUpperCase()} | Win:${winAmt} Loss:${lossAmt} | Pools B:${b} W:${w}`,
+          tag: net >= 0 ? "win" : "loss"
+        });
+      }
+    }
+
+    // fresh round
+    state.round = {
+      id: (r.id || 1) + 1,
+      endsAt: Date.now() + ROUND_MS,
+      pools: { black: 0, white: 0 },
+      myBets: []
+    };
+
+    persistUser();
+    renderAll();
+    setMessage(`New Round #${state.round.id} started. Pools reset.`, "warnText");
+  }
+
+  function renderRoundUI(){
+    ensureRoundValid();
+    roundIdText.textContent = `#${state.round.id}`;
+    const msLeft = Math.max(0, state.round.endsAt - Date.now());
+    const sec = Math.ceil(msLeft/1000);
+    roundCountdown.textContent = `00:${String(Math.min(30, sec)).padStart(2,"0")}`;
+  }
+
+  function renderPools(){
+    const b = state.round.pools.black;
+    const w = state.round.pools.white;
+    blackPoolEl.textContent = b;
+    whitePoolEl.textContent = w;
+
+    const total = b + w;
+    const bp = total ? Math.round((b/total)*100) : 0;
+    const wp = total ? Math.round((w/total)*100) : 0;
+    blackBar.style.width = `${bp}%`;
+    whiteBar.style.width = `${wp}%`;
+  }
+
+  // =========================================================
+  // History
+  // =========================================================
+  function tagHTML(tag){
+    const map = {
+      win: `<span class="tag win">WIN</span>`,
+      loss: `<span class="tag loss">LOSS</span>`,
+      wallet: `<span class="tag wallet">WALLET</span>`,
+      withdraw: `<span class="tag withdraw">WITHDRAW</span>`,
+      pending: `<span class="tag pending">PENDING</span>`,
+      success: `<span class="tag success">SUCCESS</span>`,
+      failed: `<span class="tag failed">FAILED</span>`,
+      round: `<span class="tag round">ROUND</span>`
+    };
+    return map[tag] || `<span class="tag">LOG</span>`;
+  }
+
+  function renderHistory(){
+    const f = filterEl.value;
+    const rows = state.history
+      .slice()
+      .sort((a,b)=> (a.time < b.time ? 1 : -1))
+      .filter(it => {
+        if(f==="all") return true;
+        if(f==="game") return it.type==="GAME";
+        if(f==="deposit") return it.type==="DEPOSIT";
+        if(f==="withdraw") return it.type==="WITHDRAW";
+        return true;
+      });
+
+    historyBody.innerHTML = rows.map(it => {
+      const amt = (it.amount >= 0 ? `+${it.amount}` : `-${Math.abs(it.amount)}`);
+      const statusTag = it.type==="WITHDRAW" ? tagHTML((it.status || "PENDING").toLowerCase()) : "";
+      return `
+        <tr>
+          <td>${formatTime(it.time)}</td>
+          <td>${tagHTML(it.tag)} <span class="muted small">${it.type}</span> ${statusTag}</td>
+          <td>${it.details}</td>
+          <td><b>${amt}</b></td>
+        </tr>
+      `;
+    }).join("");
+
+    if(rows.length === 0){
+      historyBody.innerHTML = `<tr><td colspan="4" class="muted">No transactions yet.</td></tr>`;
+    }
+  }
+
+  function addHistory(obj){
+    state.history.push({ id: uid(), time: nowISO(), ...obj });
+    persistUser();
+  }
+
+  // =========================================================
+  // Payment / Withdraw
+  // =========================================================
+  function isPaymentConfigured(){
+    const p = state.payment || {};
+    if(!p.holderName?.trim()) return false;
+    if(p.method === "upi") return !!p.upiId?.trim();
+    if(p.method === "bank") return !!p.bankName?.trim() && !!p.accountNumber?.trim() && !!p.ifsc?.trim();
+    return false;
+  }
+  function renderPaymentHint(){
+    if(!isPaymentConfigured()){
+      paymentHint.innerHTML = `<span class="warnText">Add UPI/Bank details to withdraw.</span>`;
+      return;
+    }
+    const p = state.payment;
+    if(p.method === "upi"){
+      paymentHint.innerHTML = `<span class="goodText">UPI saved:</span> <span class="muted">${p.upiId}</span>`;
+    } else {
+      const last4 = (p.accountNumber||"").slice(-4);
+      paymentHint.innerHTML = `<span class="goodText">Bank saved:</span> <span class="muted">${p.bankName} ••••${last4}</span>`;
+    }
+  }
+
+  function togglePaymentFields(){
+    const m = payoutMethodEl.value;
+    if(m==="upi"){ upiFields.style.display="block"; bankFields.style.display="none"; }
+    else { upiFields.style.display="none"; bankFields.style.display="block"; }
+  }
+
+  function validatePayment(p){
+    if(!p.holderName.trim()) return "Holder name required.";
+    if(p.method === "upi"){
+      if(!/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9]{2,}$/.test(p.upiId.trim())) return "Invalid UPI ID (name@bank).";
+      return null;
+    }
+    if(p.method === "bank"){
+      if(!p.bankName.trim()) return "Bank name required.";
+      if(!p.accountNumber.trim() || p.accountNumber.trim().length < 6) return "Invalid account number.";
+      const ifsc = p.ifsc.trim().toUpperCase();
+      if(ifsc.length !== 11) return "IFSC must be 11 chars.";
+      if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return "Invalid IFSC format.";
+      return null;
+    }
+    return "Invalid method.";
+  }
+
+  function openPaymentModal(){
+    payoutMethodEl.value = state.payment.method || "upi";
+    holderNameEl.value = state.payment.holderName || "";
+    upiIdEl.value = state.payment.upiId || "";
+    bankNameEl.value = state.payment.bankName || "";
+    accountNumberEl.value = state.payment.accountNumber || "";
+    ifscEl.value = (state.payment.ifsc || "").toUpperCase();
+    branchEl.value = state.payment.branch || "";
+    payoutNotesEl.value = state.payment.notes || "";
+    togglePaymentFields();
+    paymentModalBack.style.display = "flex";
+  }
+  function closePayment(){ paymentModalBack.style.display = "none"; }
+
+  // =========================================================
+  // Admin simulation
+  // =========================================================
+  function renderAdmin(){
+    const pending = state.history
+      .filter(h => h.type==="WITHDRAW" && (h.status==="PENDING"))
+      .sort((a,b)=> (a.time < b.time ? 1 : -1));
+
+    adminBody.innerHTML = pending.map(w => `
+      <tr>
+        <td>${formatTime(w.time)}</td>
+        <td>${Math.abs(w.amount)}</td>
+        <td>${tagHTML("pending")}</td>
+        <td>
+          <button class="btn good small" data-act="approve" data-id="${w.reqId}">Approve</button>
+          <button class="btn bad small" data-act="reject" data-id="${w.reqId}">Reject</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="4" class="muted">No pending withdraw requests.</td></tr>`;
+
+    adminBody.querySelectorAll("button[data-act]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.act;
+        const id = btn.dataset.id;
+        updateWithdrawStatus(id, act === "approve" ? "SUCCESS" : "FAILED");
+      });
+    });
+  }
+
+  function updateWithdrawStatus(reqId, status){
+    const item = state.history.find(h => h.type==="WITHDRAW" && h.reqId===reqId);
+    if(!item) return;
+
+    item.status = status;
+
+    if(status === "FAILED"){
+      const refund = Math.abs(item.amount);
+      state.wallet += refund;
+      item.details += " | REFUNDED";
+      addHistory({ type:"WALLET", amount: refund, details:`Refund for failed withdraw (Req: ${reqId})`, tag:"wallet" });
+    }
+
+    persistUser();
+    renderAll();
+    setMessage(status==="SUCCESS" ? "Withdraw approved (demo)." : "Withdraw rejected + refunded (demo).", status==="SUCCESS" ? "goodText":"warnText");
+  }
+
+  // =========================================================
+  // Sidebar
+  // =========================================================
+  function openSidebar(){
+    sbBack.classList.add("show");
+    renderSidebarMini();
+  }
+  function closeSidebar(){
+    sbBack.classList.remove("show");
+  }
+  function renderSidebarMini(){
+    if(!state) return;
+    sbUserId.textContent = state.profile.userId || "-";
+    sbWallet.textContent = String(state.wallet ?? 0);
+  }
+
+  // =========================================================
+  // Tabs
+  // =========================================================
+  function showTab(tab){
+    const map = { game:secGame, history:secHistory, profile:secProfile, rules:secRules };
+    Object.values(map).forEach(s => s.classList.remove("active"));
+    map[tab].classList.add("active");
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+  // =========================================================
+  // Persist
+  // =========================================================
+  function persistUser(){
+    const id = app.auth.currentUserId;
+    if(!id) return;
+    app.users[id] = state;
+    saveApp();
+  }
+
+  function renderTop(){
+    walletTop.textContent = String(state.wallet);
+    userTop.textContent = state.profile.userId || "-";
+  }
+
+  function renderChoice(){
+    blackBtn.classList.toggle("primary", state.choice === "black");
+    whiteBtn.classList.toggle("primary", state.choice === "white");
+  }
+
+  function renderAll(){
+    renderTop();
+    renderSidebarMini();
+    renderChoice();
+    renderSafety();
+    renderPools();
+    renderRoundUI();
+    renderPaymentHint();
+    renderHistory();
+    renderAdmin();
+    updateOpenUI();
+  }
+
+  // =========================================================
+  // Auth
+  // =========================================================
+  function showAuth(show=true){ authBack.style.display = show ? "block" : "none"; }
+
+  function selectAuthTab(tab){
+    const isLogin = tab === "login";
+    loginBox.style.display = isLogin ? "block" : "none";
+    registerBox.style.display = isLogin ? "none" : "block";
+    authTabLogin.classList.toggle("primary", isLogin);
+    authTabRegister.classList.toggle("primary", !isLogin);
+  }
+
+  authTabLogin.addEventListener("click", ()=>selectAuthTab("login"));
+  authTabRegister.addEventListener("click", ()=>selectAuthTab("register"));
+
+  // =========================================================
+  // Events
+  // =========================================================
+  blackBtn.addEventListener("click", ()=>{ state.choice="black"; persistUser(); renderChoice(); });
+  whiteBtn.addEventListener("click", ()=>{ state.choice="white"; persistUser(); renderChoice(); });
+
+  safetyModeEl.addEventListener("change", ()=>{
+    state.safetyMode = safetyModeEl.value;
+    persistUser();
+    renderSafety();
+  });
+
+  depositBtn.addEventListener("click", ()=>{
+    const amt = getInt(depositAmtEl);
+    if(amt===null || amt<=0) return setMessage("Enter valid deposit amount.", "badText");
+    state.wallet += amt;
+    addHistory({ type:"DEPOSIT", amount:amt, details:"Deposit added", tag:"wallet" });
+    persistUser();
+    renderAll();
+    setMessage(`Deposited ${amt}. Wallet ${state.wallet}`, "goodText");
+  });
+
+  withdrawBtn.addEventListener("click", ()=>{
+    const amt = getInt(withdrawAmtEl);
+    if(amt===null || amt<=0) return setMessage("Enter valid withdraw amount.", "badText");
+    if(amt < WITHDRAW_MIN) return setMessage("Withdraw min 100.", "warnText");
+    if(amt > WITHDRAW_MAX) return setMessage("Withdraw max 10000.", "warnText");
+    if(amt > state.wallet) return setMessage("Insufficient wallet balance.", "badText");
+    if(!isPaymentConfigured()){
+      setMessage("Add UPI/Bank details first.", "warnText");
+      openPaymentModal();
+      return;
+    }
+
+    state.wallet -= amt;
+
+    const reqId = uid();
+    const p = state.payment;
+    const payTo = p.method==="upi"
+      ? `UPI: ${p.upiId}`
+      : `Bank: ${p.bankName}, A/C ••••${(p.accountNumber||"").slice(-4)}, IFSC: ${p.ifsc}`;
+
+    addHistory({
+      type:"WITHDRAW",
+      amount:-amt,
+      details:`Withdraw request | ${payTo} | Holder: ${p.holderName} | Req: ${reqId}`,
+      tag:"withdraw",
+      status:"PENDING",
+      reqId
+    });
+
+    persistUser();
+    renderAll();
+    setMessage(`Withdraw request ${amt} created (PENDING).`, "goodText");
+  });
+
+  placeBetBtn.addEventListener("click", ()=>{
+    if(!isGameOpen()) return setMessage("Game is closed. Play 6PM–8AM.", "warnText");
+    ensureRoundValid();
+
+    const bet = getInt(betAmountEl);
+    if(bet===null || bet<=0) return setMessage("Enter valid bet amount.", "badText");
+    if(bet < GAME_MIN) return setMessage("Min bet 1.", "warnText");
+    if(bet > GAME_MAX) return setMessage("Max bet 10000.", "warnText");
+    if(bet > state.wallet) return setMessage("Insufficient wallet balance.", "badText");
+
+    const maxB = maxBetAllowed();
+    if(bet > maxB){
+      if(state.safetyMode === "on" && state.wallet > 1000){
+        return setMessage(`Safety ON: max bet ${maxB}. Tip: split into 2 bets.`, "warnText");
+      }
+      return setMessage(`Max bet allowed ${maxB}.`, "warnText");
+    }
+
+    // deduct
+    state.wallet -= bet;
+
+    // add to pools + user bets
+    state.round.pools[state.choice] += bet;
+    state.round.myBets.push({ roundId: state.round.id, side: state.choice, amount: bet, time: nowISO() });
+
+    addHistory({
+      type:"GAME",
+      amount:-bet,
+      details:`BET | ROUND #${state.round.id} | Side: ${state.choice.toUpperCase()} | Bet ${bet} | Pools B:${state.round.pools.black} W:${state.round.pools.white}`,
+      tag:"round"
+    });
+
+    persistUser();
+    renderAll();
+
+    coinEl.classList.add("flipping");
+    setTimeout(()=>coinEl.classList.remove("flipping"), 500);
+
+    setMessage(`Bet placed in Round #${state.round.id}.`, "goodText");
+  });
+
+  filterEl.addEventListener("change", renderHistory);
+
+  clearHistoryBtn.addEventListener("click", ()=>{
+    if(!confirm("Clear history?")) return;
+    state.history = [];
+    persistUser();
+    renderAll();
+  });
+
+  refreshAdminBtn.addEventListener("click", renderAdmin);
+
+  saveProfileBtn.addEventListener("click", ()=>{
+    state.profile.name = nameEl.value.trim();
+    state.profile.phone = phoneEl.value.trim();
+    state.profile.city = cityEl.value.trim();
+    persistUser();
+    renderAll();
+    setMessage("Profile saved.", "goodText");
+  });
+
+  resetUserBtn.addEventListener("click", ()=>{
+    if(!confirm("Reset CURRENT user data?")) return;
+    const id = app.auth.currentUserId;
+    const c = app.creds[id] || { name:"User", phone:"" };
+    app.users[id] = defaultUserState(id, c.name, c.phone);
+    saveApp();
+    bootUser();
+    setMessage("User data reset.", "warnText");
+  });
+
+  // sidebar events
+  openSidebarBtn.addEventListener("click", openSidebar);
+  closeSidebarBtn.addEventListener("click", closeSidebar);
+  sbBack.addEventListener("click", (e)=>{ if(e.target === sbBack) closeSidebar(); });
+
+  document.querySelectorAll(".sbLink").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      showTab(btn.dataset.go);
+      closeSidebar();
+    });
+  });
+
+  sbLogoutBtn.addEventListener("click", ()=>{
+    closeSidebar();
+    logoutBtn.click();
+  });
+
+  // payment modal events
+  paymentDetailsBtn.addEventListener("click", openPaymentModal);
+  openPaymentFromProfile.addEventListener("click", openPaymentModal);
+  closePaymentModal.addEventListener("click", closePayment);
+  paymentModalBack.addEventListener("click", (e)=>{ if(e.target===paymentModalBack) closePayment(); });
+  payoutMethodEl.addEventListener("change", togglePaymentFields);
+
+  savePaymentBtn.addEventListener("click", ()=>{
+    const p = {
+      method: payoutMethodEl.value,
+      holderName: holderNameEl.value.trim(),
+      upiId: upiIdEl.value.trim(),
+      bankName: bankNameEl.value.trim(),
+      accountNumber: accountNumberEl.value.trim(),
+      ifsc: ifscEl.value.trim().toUpperCase(),
+      branch: branchEl.value.trim(),
+      notes: payoutNotesEl.value.trim()
+    };
+    const err = validatePayment(p);
+    if(err) return alert(err);
+    state.payment = p;
+    persistUser();
+    renderAll();
+    closePayment();
+    setMessage("Payment details saved.", "goodText");
+  });
+
+  clearPaymentBtn.addEventListener("click", ()=>{
+    if(!confirm("Clear payment details?")) return;
+    state.payment = { method:"upi", holderName:"", upiId:"", bankName:"", accountNumber:"", ifsc:"", branch:"", notes:"" };
+    persistUser();
+    renderAll();
+    openPaymentModal();
+  });
+
+  // export
+  function downloadText(filename, text, mime="text/plain"){
+    const blob = new Blob([text], { type:mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+  function csvEscape(v){
+    const s = String(v ?? "");
+    if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+    return s;
+  }
+  exportCSVBtn.addEventListener("click", ()=>{
+    const rows = state.history.slice().sort((a,b)=> (a.time < b.time ? -1 : 1));
+    const header = ["time","type","amount","status","details"].join(",");
+    const lines = rows.map(r => [
+      csvEscape(formatTime(r.time)),
+      csvEscape(r.type),
+      csvEscape(r.amount),
+      csvEscape(r.status||""),
+      csvEscape(r.details)
+    ].join(","));
+    downloadText("history.csv", [header, ...lines].join("\n"), "text/csv");
+    setMessage("Exported history.csv", "goodText");
+  });
+  exportPDFBtn.addEventListener("click", ()=>{
+    const p = state.profile;
+    const rows = state.history.slice().sort((a,b)=> (a.time < b.time ? -1 : 1))
+      .map(r => `<tr><td>${formatTime(r.time)}</td><td>${r.type}</td><td>${r.amount}</td><td>${r.status||""}</td><td>${r.details||""}</td></tr>`).join("");
+    const html = `
+      <html><head><meta charset="utf-8"><title>History Export</title>
+      <style>
+        body{font-family:Arial;padding:16px}
+        table{width:100%;border-collapse:collapse;margin-top:12px}
+        th,td{border:1px solid #ddd;padding:8px;font-size:12px;vertical-align:top}
+        th{background:#f5f5f5}
+      </style></head><body>
+      <h2>Black/White - History</h2>
+      <div>Profile: ${p.name||""} | ${p.userId||""} | ${p.phone||""} | ${p.city||""}</div>
+      <div>Wallet: ${state.wallet}</div>
+      <table><thead><tr><th>Time</th><th>Type</th><th>Amount</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>${rows || "<tr><td colspan='5'>No history</td></tr>"}</tbody></table>
+      <script>window.onload=()=>window.print();<\/script>
+      </body></html>`;
+    const w = window.open("", "_blank");
+    w.document.open(); w.document.write(html); w.document.close();
+  });
+
+  // logout
+  logoutBtn.addEventListener("click", ()=>{
+    app.auth.currentUserId = null;
+    saveApp();
+    showAuth(true);
+    selectAuthTab("login");
+    setAuthMsg("Logged out. Login again.", "warnText");
+  });
+
+  // =========================================================
+  // Round ticker
+  // =========================================================
+  function tickRound(){
+    if(!state) return;
+    updateOpenUI();
+    ensureRoundValid();
+    renderRoundUI();
+  }
+
+  // =========================================================
+  // Boot user
+  // =========================================================
+  function bootUser(){
+    const id = app.auth.currentUserId;
+    if(!id) return;
+
+    if(!app.users[id]){
+      const c = app.creds[id] || { name:"User", phone:"" };
+      app.users[id] = defaultUserState(id, c.name, c.phone);
+      saveApp();
+    }
+    state = app.users[id];
+
+    if(!state.round || !state.round.endsAt){
+      state.round = { id:1, endsAt: Date.now()+ROUND_MS, pools:{black:0,white:0}, myBets:[] };
+    }
+
+    nameEl.value = state.profile.name || "";
+    phoneEl.value = state.profile.phone || "";
+    userIdEl.value = state.profile.userId || id;
+    cityEl.value = state.profile.city || "";
+
+    renderAll();
+    setMessage("Ready.", "");
+  }
+
+  // =========================================================
+  // Auth handlers
+  // =========================================================
+  registerBtn.addEventListener("click", ()=>{
+    const id = regUserId.value.trim();
+    const name = regName.value.trim();
+    const phone = regPhone.value.trim();
+    const pass = regPass.value;
+
+    if(!id || id.length < 2) return setAuthMsg("Enter valid User ID.", "warnText");
+    if(app.creds[id]) return setAuthMsg("User ID already exists.", "badText");
+    if(!pass || pass.length < 3) return setAuthMsg("Password min 3 chars.", "warnText");
+
+    app.creds[id] = { pass, name, phone };
+    app.users[id] = defaultUserState(id, name, phone);
+    app.auth.currentUserId = id;
+    saveApp();
+
+    setAuthMsg("Account created & logged in.", "goodText");
+    bootUser();
+    showAuth(false);
+  });
+
+  loginBtn.addEventListener("click", ()=>{
+    const id = loginUserId.value.trim();
+    const pass = loginPass.value;
+    const c = app.creds[id];
+    if(!c) return setAuthMsg("User not found. Register first.", "warnText");
+    if(c.pass !== pass) return setAuthMsg("Wrong password.", "badText");
+
+    app.auth.currentUserId = id;
+    saveApp();
+
+    setAuthMsg("Logged in.", "goodText");
+    bootUser();
+    showAuth(false);
+  });
+
+  // =========================================================
+  // Init
+  // =========================================================
+  function init(){
+    if(!app.auth.currentUserId){
+      showAuth(true);
+      selectAuthTab("login");
+      setAuthMsg("Login to continue.", "");
+    } else {
+      showAuth(false);
+      bootUser();
+    }
+    setInterval(tickRound, 250);
+  }
+
+  init();
+</script>
+</body>
+</html>
